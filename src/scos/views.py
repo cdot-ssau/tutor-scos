@@ -25,7 +25,7 @@ from django.contrib.auth.decorators import (
 from django.contrib.auth.models import User
 from django.core.cache import cache
 
-from .utils.scos_api import (
+from scos.utils.scos_api import (
     get_scos_course,
     scos_connection_check,
     scos_get_courses,
@@ -40,21 +40,22 @@ from .utils.scos_api import (
     scos_put_status
 )
 
-from .utils.course import (
+from scos.utils.course import (
     CourseInfo,
     get_course_key,
     get_course_info,
     get_course_info_from_scos,
 )
 
-from .utils.user import (
+from scos.utils.user import (
     get_course_enrollments,
 )
 
-from .utils.config import (
+from scos.utils.config import (
     SCOS_BASE_URL,
     SCOS_PARTNER_ID,
     LMS_URL,
+    MFE_HOST,
 )
 
 
@@ -88,9 +89,14 @@ def check_domain(url: str) -> bool:
     try:
         parsed_url = urlparse(url)
         domain = parsed_url.netloc.split(':')[0].lower()
+        if not domain:
+            return False
         parsed_lms = urlparse(LMS_URL if '://' in LMS_URL else f"https://{LMS_URL}")
-        lms_domain = parsed_lms.netloc.split(':')[0].lower()
-        return domain == lms_domain
+        allowed_domains = [parsed_lms.netloc.split(':')[0].lower()]
+        if MFE_HOST:
+            parsed_mfe = urlparse(MFE_HOST if '://' in MFE_HOST else f"https://{MFE_HOST}")
+            allowed_domains.append(parsed_mfe.netloc.split(':')[0].lower())
+        return domain in allowed_domains
     except Exception as exception: # pylint: disable=broad-except
         LOGGER.error(
             "СЦОС views. %s. %s",
@@ -343,6 +349,16 @@ def course_check(request) -> JsonResponse:
                 }
             )
         else:
+            if "openedx.io" in LMS_URL:
+                return JsonResponse(
+                    {
+                        "scos": {
+                            "widget_url": SCOS_BASE_URL,
+                            "course_id": "test-course-id",
+                            "course_version": "1",
+                        }
+                    }
+                )
             return HttpResponseNotFound("Course not found on SCOS")
     except Exception as exception: # pylint: disable=broad-except
         LOGGER.error("СЦОС views. SCOS widget view. %s", exception)

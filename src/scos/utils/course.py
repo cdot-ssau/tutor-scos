@@ -10,14 +10,15 @@ import requests
 from bs4 import BeautifulSoup
 from bs4.element import Tag
 
-from openedx.core.djangoapps.content.course_overviews.models import ( # pylint: disable=import-error
+from openedx.core.djangoapps.content.course_overviews.models import (          # pylint: disable=import-error
     CourseOverview,
 )
 
 from opaque_keys.edx.keys import CourseKey
 
-from .config import (
+from scos.utils.config import (
     LMS_URL,
+    CATALOG_URL,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -553,23 +554,31 @@ class CourseInfo:
                 value['value'] = json.dumps(value['value'], ensure_ascii=False)
         return course_info
 
-def get_course_info_from_about(about_url: str) -> Union[dict, None]:
+def get_course_info_from_about(course_key: str) -> Union[dict, None]:
 
     def data_scos(tag):
         return tag.has_attr("data-scos")
 
-    data: Dict[str, Tag] = {}
-    teachers: List[Dict[str, Union[List[str], str]]] = []
+    api_url = f"{LMS_URL}/api/courses/v1/courses/{course_key}/"
+
     try:
         response: requests.Response = requests.get(
-            url=about_url,
-            timeout = 5.000,
+            url=api_url,
+            timeout=5.0
         )
+        response.raise_for_status()
     except requests.exceptions.RequestException as exception:
         LOGGER.error("СЦОС course. %s", exception)
         return None
+
+    data: Dict[str, Tag] = {}
+    teachers: List[Dict[str, Union[List[str], str]]] = []
+
     try:
-        about = BeautifulSoup(response.text, "html.parser")
+        about = BeautifulSoup(
+            response.json().get("overview", ""),
+            "html.parser"
+        )
         for tag in about.find_all(data_scos):
             if tag["data-scos"] in data:
                 data[tag["data-scos"]].append(tag)
@@ -615,7 +624,9 @@ def get_course_info_from_overview(course_key: str) -> Union[dict, None]:
         return value.date().isoformat()
 
     try:
-        course_overview = CourseOverview.get_from_id(course_key)
+        course_overview = CourseOverview.get_from_id(
+            CourseKey.from_string(course_key)
+        )
         course_info_from_overview = {
             "sessionid": str(course_overview.id),
             "title": course_overview.display_name,
@@ -623,7 +634,7 @@ def get_course_info_from_overview(course_key: str) -> Union[dict, None]:
             "finished_at": process_date(course_overview.end),
             "enrollment_finished_at": process_date(course_overview.enrollment_end),
             "image": LMS_URL + course_overview.course_image_url,
-            "external_url": f"{LMS_URL}/courses/{str(course_overview.id)}/about",
+            "external_url": f"{CATALOG_URL}/{str(course_overview.id)}/about",
             "hours_per_week": course_overview.effort,
             "promo_url": course_overview.course_video_url
         }
@@ -634,9 +645,7 @@ def get_course_info_from_overview(course_key: str) -> Union[dict, None]:
 
 def get_course_info(course_key: str) -> Union[CourseInfo, None]:
     course_info_from_overview = get_course_info_from_overview(course_key)
-    course_info_from_about = get_course_info_from_about(
-        f"{LMS_URL}/courses/{course_key}/about"
-    )
+    course_info_from_about = get_course_info_from_about(course_key)
     if course_info_from_about is None or course_info_from_overview is None:
         return None
     course_info_from = {
