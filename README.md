@@ -18,7 +18,7 @@ tutor config save
 - Cборка образа openedx
 
 ```bash
-tutor images build openedx
+tutor images build openedx mfe
 ```
 
 - Настройка плагина (см. [Настройка](#настройка)).
@@ -73,10 +73,6 @@ SCOS_HTTPS_PROXY: http://user:password@10.10.10.10:80/
 - Backend name: scos.
 
 - Client ID и Client Secret предоставляются техподдержкой СЦОС.
-
-## Поддержка собственных тем OpenedX
-
-Плагин добавляет виджет отзывов СЦОС в описание курса только для стандартного шаблона `/openedx/edx-platform/lms/templates/courseware/course_about.html`. Если используется собственная тема переопределяющая этот шаблон, то необходимо добавить блок с отзывами в шаблон course_about.html этой темы, см. модуль `scos.utils.patch`.
 
 ## Использование
 
