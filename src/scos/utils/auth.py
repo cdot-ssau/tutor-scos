@@ -55,12 +55,8 @@ class SCOSAuthBackend(OpenIdConnectAuth):
         }
 
     def request(self, url, method="GET", *args, **kwargs):
-        kwargs.setdefault("headers", {})
-        if self.setting("PROXIES") is not None:
-            kwargs.setdefault("proxies", self.setting("PROXIES"))
-
-        if self.setting("VERIFY_SSL") is not None:
-            kwargs.setdefault("verify", self.setting("VERIFY_SSL"))
+        if kwargs.get("headers") is None:
+            kwargs["headers"] = {}
 
         kwargs.setdefault(
             "timeout",
@@ -68,6 +64,9 @@ class SCOSAuthBackend(OpenIdConnectAuth):
         )
         if self.SEND_USER_AGENT and "User-Agent" not in kwargs["headers"]:
             kwargs["headers"]["User-Agent"] = self.setting("USER_AGENT") or user_agent()
+
+        kwargs.pop("proxies", None)
+        kwargs.pop("verify", None)
 
         try:
             response = request(

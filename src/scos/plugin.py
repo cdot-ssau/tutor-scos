@@ -81,36 +81,21 @@ SCOS_HTTPS_PROXY: str = scos_config(
 hooks.Filters.ENV_PATCHES.add_items(
     [
         (
-            "cms-env",
-            f"SCOS_OIDC_ENDPOINT: \"{SCOS_OIDC_ENDPOINT}\""
+            "cms-env", textwrap.dedent(f"""
+                SCOS_BASE_URL: "{SCOS_BASE_URL}"
+                SCOS_X_CN_UUID: "{SCOS_X_CN_UUID}"
+                SCOS_PARTNER_ID: "{SCOS_PARTNER_ID}"
+                SCOS_HTTPS_ENABLE: "{SCOS_HTTPS_ENABLE}"
+                SCOS_HTTPS_PROXY: "{SCOS_HTTPS_PROXY}"
+                SCOS_MFE_HOST: "{{{{ MFE_HOST | default('') }}}}"
+            """).strip()
         ),
         (
-            "cms-env",
-            f"SCOS_BASE_URL: \"{SCOS_BASE_URL}\""
-        ),
-        (
-            "cms-env",
-            f"SCOS_X_CN_UUID: \"{SCOS_X_CN_UUID}\""
-        ),
-        (
-            "cms-env",
-            f"SCOS_PARTNER_ID: \"{SCOS_PARTNER_ID}\""
-        ),
-        (
-            "cms-env",
-            f"SCOS_HTTPS_ENABLE: \"{SCOS_HTTPS_ENABLE}\""
-        ),
-        (
-            "cms-env",
-            f"SCOS_HTTPS_PROXY: \"{SCOS_HTTPS_PROXY}\""
-        ),
-        (
-            "cms-env",
-            "SCOS_MFE_HOST: \"{{ MFE_HOST | default(\'\') }}\""
-        ),
-        (
-            "lms-env",
-            "SCOS_MFE_HOST: \"{{ MFE_HOST | default(\'\') }}\""
+            "lms-env", textwrap.dedent(f"""
+                SCOS_OIDC_ENDPOINT: "{SCOS_OIDC_ENDPOINT}"
+                SCOS_HTTPS_PROXY: "{SCOS_HTTPS_PROXY}"
+                SCOS_MFE_HOST: "{{{{ MFE_HOST | default('') }}}}"
+            """).strip()
         ),
         (
             "lms-env", textwrap.dedent("""
